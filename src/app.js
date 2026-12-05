@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require("path");
 const cors = require("cors");
 const helmet = require("helmet");
 const pinoHttp = require("pino-http");
@@ -53,7 +54,7 @@ app.use((req, res, next) => {
 });
 app.use(cors({ origin: env.allowedOrigins }));
 app.use(pinoHttp({ logger }));
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.use("/api", generalRateLimiter, routes);
 
