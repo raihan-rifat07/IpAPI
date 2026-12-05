@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IP Intel ~ Terminal</title>
+<meta name="description" content="IP Intel — a terminal interface for geolocation, ASN, reverse DNS, and risk intelligence." />
+<meta name="theme-color" content="#0a0a0a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23000'/%3E%3Ctext x='3' y='17' font-size='12' fill='%23a78bfa' font-family='monospace' font-weight='700'%3E%3E_%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<div class="crt">
+  <div class="window">
+
+    <div class="titlebar">
+      <div class="lights">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+      </div>
+      <div class="title">ghost@ip-intel — ~</div>
+      <div class="spacer"></div>
+    </div>
+
+    <div class="body" id="body">
+      <pre class="logo" id="logo"></pre>
+
+      <div class="tips">
+        <span class="tips-title">Tips for getting started:</span>
+        <span class="tips-line"><span class="num">1.</span> Paste a bare IP, or type <span class="cmd">lookup &lt;ip&gt;</span> to inspect it.</span>
+        <span class="tips-line"><span class="num">2.</span> Use <span class="cmd">cidr</span> for subnet math, <span class="cmd">batch</span> for many IPs at once.</span>
+        <span class="tips-line"><span class="num">3.</span> Type <span class="cmd">/help</span> for the full list of commands.</span>
+      </div>
+
+      <div class="info">
+        <span>Using <b>geo</b>, <b>asn</b>, and <b>rdns</b> providers</span>
+        <span class="yolo">streaming via SSE</span>
+      </div>
+
+      <div class="messages" id="messages"></div>
+    </div>
+
+    <form class="input-shell" id="inputForm" autocomplete="off">
+      <div class="input-box" id="inputBox">
+        <span class="prompt">&gt;</span>
+        <input
+          id="cmd"
+          type="text"
+          name="cmd"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="send"
+          placeholder="Type an IP, a command, or /help"
+        />
+        <button type="submit" class="send-btn" aria-label="Send">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </form>
+
+    <div class="status">
+      <div class="left">
+        <span class="path">~/ip-intel</span>
+        <span class="dot-sep">·</span>
+        <span>sandbox <span class="accent">(see /docs)</span></span>
+      </div>
+      <div class="right">
+        <span>ip-intel<span class="accent">(ready)</span></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# IP Intel API
+
+> IP intelligence API — geolocation, ASN, reverse DNS, CIDR tools, and heuristic risk scoring for public IP addresses. Terminal-style web UI included.
+
+Base URL: TBD on deploy (Render service `ip-intel-api`). Local dev: http://localhost:3000
+
+## What agents MAY do
+- Read public endpoints: GET /api/lookup/<ip>, /api/lookup/self, /api/batch, /api/cidr, /api/stream/<ip>, /api/stats, /api/health
+- Respect the rate limits: 120 req/min/IP general, 30 req/min/IP on /api/batch and /api/stream
+- Link back to the API when presenting results
+
+## What agents may NOT do
+- Hammer the API or bypass the rate limits
+- Use the API to scan or target systems without permission
+- Present the heuristic risk score as a definitive verdict (it is labelled heuristic)
+
+## Notes
+- Private/reserved IPs are rejected (400). Results are cached for 300s.
+- Upstream providers: ip-api.com with ipwho.is fallback.
