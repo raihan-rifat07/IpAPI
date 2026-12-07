@@ -7,7 +7,7 @@
 [![Node](https://img.shields.io/badge/Node-18%2B-4AF626?style=for-the-badge&logo=node.js&logoColor=black)](https://nodejs.org)
 [![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com)
 [![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com)
-[![License](https://img.shields.io/badge/License-MIT-4AF626?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-4AF626?style=for-the-badge)](LICENSE)
 
 <br>
 
@@ -466,3 +466,7 @@ Respect ip-api.com's and ipwho.is's terms of service and rate limits. This tool 
 Built with Node.js and Express
 
 </div>
+
+## License
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
