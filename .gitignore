@@ -1,6 +1,7 @@
-node_modules/
-dist/
+node_modules
+dist
+.tracker
 .env
-.vercel
 *.log
 .DS_Store
+api/index.js

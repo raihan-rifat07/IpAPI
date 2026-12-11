@@ -1,36 +1,39 @@
 {
-  "name": "ip-intel-api",
-  "version": "1.1.0",
-  "description": "IP intelligence API - geolocation, ASN, reverse DNS, CIDR tools, risk scoring",
-  "main": "server/app.js",
-  "type": "commonjs",
-  "scripts": {
-    "build": "tsc --noEmit && vite build",
-    "start": "node server/app.js",
-    "dev": "vite",
-    "dev:server": "node --watch server/app.js"
+  "name": "tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IP intelligence platform: multi-provider engine, REST API, CLI, terminal UI and animated web UI",
+  "type": "module",
+  "license": "MIT",
+  "author": "Professor",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raihan-rifat07/IpAPI.git"
   },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
-  "dependencies": {
-    "axios": "^1.7.7",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.21.0",
-    "express-rate-limit": "^7.4.0",
-    "helmet": "^7.1.0",
-    "pino": "^9.4.0",
-    "pino-http": "^10.3.0"
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c white,gray \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm run dev -w @tracker/server",
+    "dev:web": "npm run dev -w @tracker/web",
+    "build": "npm run build -w @tracker/web && npm run build -w @tracker/server && npm run build -w @tracker/cli",
+    "build:vercel": "npm run build -w @tracker/web && npm run build:vercel -w @tracker/server",
+    "start": "node apps/server/dist/main.js",
+    "cli": "tsx apps/cli/src/index.tsx",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "@types/node": "^22.20.5",
+    "concurrently": "^10.0.7",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9",
+    "vitest": "^5.1.0"
   }
 }

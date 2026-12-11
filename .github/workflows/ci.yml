@@ -1,12 +1,9 @@
-name: CI
-
+name: ci
 on:
   push:
-    branches: [main]
   pull_request:
-
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,4 +12,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build

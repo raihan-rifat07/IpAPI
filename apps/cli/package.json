@@ -1,0 +1,29 @@
+{
+  "name": "@tracker/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "tracker": "dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.tsx",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tracker/core": "*",
+    "@tracker/server": "*",
+    "commander": "^15.1.0",
+    "ink": "^8.0.0",
+    "picocolors": "^1.1.1",
+    "react": "^19.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/react": "^19.3.0",
+    "@types/topojson-client": "^3.1.5"
+  }
+}

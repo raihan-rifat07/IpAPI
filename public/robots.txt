@@ -1,8 +1,0 @@
-# IP Intel — crawler policy
-# Public pages and the API index are crawlable. The heavy endpoints
-# (/api/stream is a long-lived SSE stream, /api/batch can fan out to 20
-# upstream lookups per request) are off-limits to crawlers.
-User-agent: *
-Disallow: /api/stream
-Disallow: /api/batch
-Allow: /

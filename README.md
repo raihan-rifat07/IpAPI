@@ -1,362 +1,249 @@
 <div align="center">
 
-<img src="public/logo.svg" alt="IP Intel logo" width="88" height="88">
+<img src="assets/logo.svg" width="72" alt="Tracker" />
 
-# IP Intel API
+# Tracker
 
-**Geolocation, ASN, reverse DNS, CIDR tools, and risk scoring for any public IP address — with a web UI and a no-key JSON API.**
+**IP intelligence for the web, the terminal and your own apps.**
+Offline-first geolocation, multi-provider consensus, threat feeds, DNS / WHOIS / ASN tooling, a REST API, an advanced CLI and a full-screen terminal UI.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/raihan-rifat07/IpAPI/ci.yml?branch=main&style=for-the-badge&label=CI&color=171717)](https://github.com/raihan-rifat07/IpAPI/actions/workflows/ci.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-171717?style=for-the-badge)](LICENSE)
-[![Node](https://img.shields.io/badge/Node-18%2B-171717?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Stars](https://img.shields.io/github/stars/raihan-rifat07/IpAPI?style=for-the-badge&color=171717)](https://github.com/raihan-rifat07/IpAPI/stargazers)
-[![Forks](https://img.shields.io/github/forks/raihan-rifat07/IpAPI?style=for-the-badge&color=171717)](https://github.com/raihan-rifat07/IpAPI/network/members)
-[![Issues](https://img.shields.io/github/issues/raihan-rifat07/IpAPI?style=for-the-badge&color=171717)](https://github.com/raihan-rifat07/IpAPI/issues)
-
-[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [API reference](#api-reference) · [Configuration](#configuration) · [Deployment](#deployment) · [License](#license)
+<img src="assets/og.png" alt="Tracker preview" width="860" />
 
 </div>
 
----
+<p align="center">
+  <a href="https://github.com/raihan-rifat07/IpAPI/actions/workflows/ci.yml"><img src="https://github.com/raihan-rifat07/IpAPI/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D20-black.svg" alt="Node >= 20" />
+  <a href="https://github.com/raihan-rifat07/IpAPI/stargazers"><img src="https://img.shields.io/github/stars/raihan-rifat07/IpAPI?style=flat&color=black" alt="Stars" /></a>
+  <a href="https://github.com/raihan-rifat07/IpAPI/network/members"><img src="https://img.shields.io/github/forks/raihan-rifat07/IpAPI?style=flat&color=black" alt="Forks" /></a>
+  <a href="https://github.com/raihan-rifat07/IpAPI/issues"><img src="https://img.shields.io/github/issues/raihan-rifat07/IpAPI?style=flat&color=black" alt="Issues" /></a>
+</p>
 
 > [!NOTE]
-> No API key is required. Every endpoint is a plain `GET` that returns JSON — the only exception is `/api/stream/:ip`, which streams Server-Sent Events.
+> No API key required. Tracker works offline from its bundled GeoIP databases and cross-checks free remote providers when outbound internet is available. Optional provider keys (`IPINFO_TOKEN`, `ABUSEIPDB_KEY`, `VIRUSTOTAL_KEY`) only add extra signals.
 
 > [!WARNING]
-> Lookups depend on upstream geolocation providers (ip-api.com, with ipwho.is as automatic fallback). If both are unreachable, lookups return `502`. Rate limits apply per IP: 120 requests/minute generally, 30/minute on `/api/batch` and `/api/stream`.
+> Remote providers have their own rate limits. The built-in limiter defaults to 120 requests/minute per IP (`TRACKER_RATE_LIMIT`); raise it only on instances you control, and set `TRACKER_TRUST_PROXY` correctly behind a reverse proxy so limits apply per real client.
+
+> [!IMPORTANT]
+> Port scan, ping and traceroute refuse private and loopback targets unless `TRACKER_ALLOW_PRIVATE_PROBES` is enabled. Leave it off on any public deployment.
+
+> [!TIP]
+> Every lookup is also available as a live stream (`/api/ip/{target}/stream`, SSE) and as plain text (`curl localhost:8787/ip`), so scripts never need to parse the web UI.
 
 ## Table of contents
 
+- [Demo](#demo)
+- [Preview](#preview)
 - [Features](#features)
-- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
-- [API reference](#api-reference)
+- [CLI](#cli)
+- [REST API](#rest-api)
 - [Configuration](#configuration)
-- [Project structure](#project-structure)
-- [Deployment](#deployment)
-- [Architecture notes](#architecture-notes)
+- [Deploy](#deploy)
+- [Docker](#docker)
+- [Project layout](#project-layout)
+- [Notes](#notes)
 - [License](#license)
+
+---
+
+## Demo
+
+<p align="center"><img src="docs/demo/tracker-demo.gif" alt="Tracker demo" width="860" /></p>
+
+Full quality video: [`docs/demo/tracker-demo.mp4`](docs/demo/tracker-demo.mp4). Regenerate it with `node scripts/demo.cjs` while the server is running (`TRACKER_URL=http://127.0.0.1:8787`).
+
+## Preview
+
+| Explorer | Lookup with globe |
+| --- | --- |
+| ![Explorer](docs/screenshots/home.png) | ![Lookup](docs/screenshots/lookup.png) |
+
+| Explorer (dark) | Explorer (light) |
+| --- | --- |
+| ![Explorer dark](docs/screenshots/explorer-dark.png) | ![Explorer light](docs/screenshots/explorer-light.png) |
+
+| Compare providers | Command palette |
+| --- | --- |
+| ![Compare](docs/screenshots/compare.png) | ![Palette](docs/screenshots/palette.png) |
+
+| Tools | API reference |
+| --- | --- |
+| ![Tools](docs/screenshots/tools.png) | ![API](docs/screenshots/api.png) |
+
+<p align="center"><img src="docs/screenshots/mobile.png" width="260" alt="Mobile" /></p>
+
+Screenshots are rendered by a real browser from the bundled offline database (`scripts/screenshots.cjs`).
 
 ## Features
 
-**Lookup**
+**Engine** (`packages/core`)
+- Offline GeoIP (MaxMind-format city + ASN databases) that works with zero network access
+- Hedged remote providers: ipapi.is, ipwho.is, ip-api, GeoJS, FreeIPAPI, ipapi.co, plus ipinfo with your token
+- Strategies: `local`, `fallback`, `merge`, with per-field consensus and spread in km
+- Threat intelligence: downloadable feeds (VPN, Tor, datacenter, malware, attackers), DNSBL checks, Shodan InternetDB, optional AbuseIPDB and VirusTotal
+- Risk score 0-100 with explained reasons, network classification, cloud detection
+- Tools: DNS, RDAP whois, ASN (RIPEstat), CIDR calculator, IP converter, TCP port scan, TCP ping, traceroute, email header tracing
+- Country facts, timezone, sunrise / sunset, moon phase
 
-- Geolocation: country, region, city, postal code, coordinates, timezone
-- ISP, organization, and ASN, for IPv4 and IPv6
-- Automatic provider fallback: ip-api.com → ipwho.is
-- In-memory LRU cache (300s TTL by default) so repeat lookups skip upstream
-- Live streamed lookup steps over SSE — the actual stages, not fake delays
+**Web UI** (`apps/web`) — React 19, TypeScript, Tailwind v4
+- Floating navbar and action bar, command palette (`Ctrl/Cmd+K`), dark and light themes
+- Real-Earth animated globe: continents, borders, ice caps, live day / night terminator, drifting clouds, stars, drag to spin and auto-rotation
+- Flat map with arcs, animated lookup pipeline, risk ring, splash intro, typewriter search, aurora background
+- Compare, live traceroute, batch lookup with export, watchlist, tools, API reference
+- Six languages (English, Bangla, Hindi, Spanish, French, Arabic with RTL)
+- Installable as a PWA
 
-**Enrichment (computed, not just passed through)**
+**CLI and TUI** (`apps/cli`)
+- Eight output formats: table, json, yaml, csv, ndjson, geojson, kml, md
+- `--field` extraction, stdin / file batches, braille world map in the terminal
+- `tracker tui` full-screen interface, `tracker gui` standalone app window
 
-- Reverse DNS (PTR) via a direct DNS query
-- Current local time at the resolved location
-- Currency, calling code, and languages from a built-in country table
-- Great-circle distance from an optional reference point (`refLat` / `refLon`)
-- Heuristic proxy / VPN / hosting risk score with reasons
-
-**Tools**
-
-- Batch lookup, up to 20 IPs per request, per-row error reporting
-- IPv4 CIDR calculator: network, broadcast, netmask, wildcard mask, usable range, host counts
-- IPv6 subnet sizing: prefix and total address count
-- Live usage stats: total lookups, top countries, top ISPs, cache state
-
-**Interface**
-
-- React + Vite + TypeScript web UI: lookup, CIDR calculator, batch, and API docs
-- Recent lookups kept in the browser, copy-JSON on every result
-- Hardened Express backend: helmet CSP, CORS allowlist, per-IP rate limiting
-
-## Screenshots
-
-### IP lookup
-
-![IP lookup result for 8.8.8.8](docs/screenshots/home.png)
-
-### CIDR calculator
-
-![CIDR calculator result for 192.168.1.0/24](docs/screenshots/cidr.png)
+**Server** (`apps/server`)
+- Hono REST API with SSE streaming, rate limiting, CORS, trust-proxy modes
+- Serves the built web UI and plain-text endpoints (`/ip`, `/country`, `/city`, ...)
 
 ## Quick start
 
 ```bash
-git clone https://github.com/raihan-rifat07/IpAPI.git
-cd IpAPI
 npm install
-cp .env.example .env
 npm run build
 npm start
 ```
 
-Open <http://localhost:3000> for the web UI, or call the API directly:
+Open http://127.0.0.1:8787.
+
+Development with hot reload:
 
 ```bash
-curl http://localhost:3000/api/lookup/8.8.8.8
+npm run dev
 ```
 
-For frontend development with hot reload, run the API and Vite side by side:
+## CLI
 
 ```bash
-npm run dev:server   # Express API on :3000
-npm run dev          # Vite UI on :5173, proxying /api to Express
+npm run cli -- 8.8.8.8
+npm run cli -- me --map
+npm run cli -- compare 1.1.1.1
+npm run cli -- batch -i ips.txt -f csv -o result.csv
+npm run cli -- lookup 8.8.8.8 --field location.country
+npm run cli -- dns example.com -t A,MX
+npm run cli -- whois AS13335
+npm run cli -- blocklist 203.0.113.9
+npm run cli -- cidr 10.0.0.0/22
+npm run cli -- trace 1.1.1.1 --map
+cat headers.txt | npm run cli -- email
+npm run cli -- tui
+npm run cli -- gui
 ```
 
-## API reference
+After `npm run build` the binary is `apps/cli/dist/index.js` (`npm link -w @tracker/cli` exposes `tracker`).
 
-All responses are JSON except `/api/stream/:ip` (Server-Sent Events). Errors share one shape:
+Global options: `-f/--format`, `-j/--json`, `-s/--strategy`, `-l/--lang`, `-p/--providers`, `--no-intel`, `--fresh`, `--field`, `-m/--map`, `--no-color`, `-q/--quiet`.
 
-```json
-{ "status": false, "error": "\"notanip\" is not a valid IP address" }
-```
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/lookup/:ip` | Full lookup for one public IP |
-| `GET` | `/api/lookup/self` | Lookup for the caller's own public IP |
-| `GET` | `/api/batch?ips=8.8.8.8,1.1.1.1` | Batch lookup, max 20 IPs |
-| `GET` | `/api/cidr?input=192.168.1.0/24` | CIDR / subnet calculator |
-| `GET` | `/api/stream/:ip` | Lookup streamed as SSE step + result events |
-| `GET` | `/api/stats` | Usage counters for this instance |
-| `GET` | `/api/health` | Uptime, cache state, total lookups |
-| `GET` | `/api/` | Endpoint index |
-
-### `GET /api/lookup/:ip`
-
-| Parameter | In | Required | Description |
-|---|---|---|---|
-| `ip` | path | Yes | Public IP address, e.g. `8.8.8.8` |
-| `refLat` | query | No | Reference latitude; with `refLon`, adds `distanceFromReferenceKm` |
-| `refLon` | query | No | Reference longitude; with `refLat`, adds `distanceFromReferenceKm` |
+Persistent settings live in `~/.config/tracker/config.json`:
 
 ```bash
-curl https://your-deployment.example/api/lookup/8.8.8.8
+npm run cli -- config ipinfo YOUR_TOKEN
+npm run cli -- config strategy merge
+npm run cli -- config --path
 ```
 
-```json
-{
-  "status": true,
-  "ip": "8.8.8.8",
-  "country": "United States",
-  "countryCode": "US",
-  "region": "Virginia",
-  "city": "Ashburn",
-  "zip": "20149",
-  "lat": 39.03,
-  "lon": -77.5,
-  "timezone": "America/New_York",
-  "localTime": "Friday, December 11, 2026 at 7:15:44 AM EST",
-  "isp": "Google LLC",
-  "org": "Google Public DNS",
-  "asn": "AS15169 Google LLC",
-  "asnName": "GOOGLE",
-  "mobile": false,
-  "proxy": true,
-  "hosting": true,
-  "reverseHost": "dns.google",
-  "countryMeta": {
-    "name": "United States",
-    "callingCode": "+1",
-    "currency": "USD",
-    "languages": ["English"]
-  },
-  "distanceFromReferenceKm": null,
-  "risk": {
-    "score": 70,
-    "level": "high",
-    "reasons": ["proxy or VPN detected", "datacenter or hosting IP"],
-    "note": "heuristic based on available signals, not a definitive verdict"
-  },
-  "provider": "ip-api.com",
-  "cached": false,
-  "classification": { "valid": true, "version": 4, "type": "public", "isPrivate": false }
-}
-```
+`tracker blocklist` exits with code 2 when the target is listed, which makes it usable in scripts.
 
-> [!IMPORTANT]
-> Invalid input returns `400`. Private, loopback, and other non-routable addresses also return `400`, with a `classification` object explaining the address type. The risk score is a heuristic based on available signals — not a definitive fraud verdict.
+Terminal UI keys: `Tab` / `Shift+Tab` switch panels, `Enter` run, `Up/Down` history, `Ctrl+U` clear, `Esc` quit.
 
-### `GET /api/lookup/self`
+## REST API
 
-Resolves the caller's own public IP from the request connection and runs the same enrichment. If the request arrives through a private or internal hop, the response carries the observed address, its classification, and an explanatory `message` instead of geolocation data.
+Short, resource-style URLs under `/api`. Every route is documented and testable in the web UI under **API**, and `GET /api/endpoints` returns the index as JSON.
 
-### `GET /api/batch`
+| Method | URL | Purpose |
+| --- | --- | --- |
+| GET | `/api/me` | Your own address |
+| GET | `/api/ip/{target}` | Full lookup for an IP, hostname or ASN |
+| GET | `/api/ip/{target}/stream` | Same lookup, streamed step by step (SSE) |
+| GET | `/api/ip/{target}/map` | PNG map pinned at the address |
+| GET | `/api/ip/{target}/compare` | Providers side by side |
+| GET | `/api/ip/{target}/intel` | Exposure and reputation extras |
+| GET | `/api/ip/{target}/blocklist` | DNSBL and feed check |
+| GET | `/api/ip/{target}/ports?ports=22,80` | Port scan |
+| GET | `/api/ip/{target}/ping?port=443` | TCP latency |
+| GET | `/api/ip/{target}/trace` | Traceroute (SSE) |
+| GET | `/api/ip/{ip}/convert` | Decimal, hex, binary, PTR |
+| GET | `/api/dns/{host}?type=A,MX` | DNS records |
+| GET | `/api/whois/{target}` | RDAP for an IP, domain or ASN |
+| GET | `/api/asn/{asn}` | ASN details |
+| GET | `/api/cidr/10.0.0.0/22` | Subnet calculator |
+| GET | `/api/map?lat=23.7&lng=90.4&zoom=5` | PNG map at coordinates (`?ip=` also works) |
+| POST | `/api/batch` | `{ "targets": [...] }`, up to 100 |
+| POST | `/api/email` | Raw email headers |
+| GET | `/api/providers`, `/api/feeds`, `/api/stats`, `/api/health` | Operations |
 
-| Parameter | In | Required | Description |
-|---|---|---|---|
-| `ips` | query | Yes | Comma-separated IP addresses, max 20 (`MAX_BATCH_SIZE`) |
+Query options on lookups: `lang`, `strategy`, `providers`, `intel=0`, `fresh=1`.
 
-```bash
-curl "https://your-deployment.example/api/batch?ips=8.8.8.8,1.1.1.1"
-```
-
-Each entry in `results` is either a full lookup payload with `"status": true`, or `{ "ip": "...", "status": false, "error": "..." }` for invalid or private addresses.
-
-### `GET /api/cidr`
-
-| Parameter | In | Required | Description |
-|---|---|---|---|
-| `input` | query | Yes | CIDR notation, e.g. `192.168.1.0/24` or `2001:db8::/32` |
-
-```bash
-curl "https://your-deployment.example/api/cidr?input=192.168.1.0/24"
-```
-
-```json
-{
-  "status": true,
-  "input": "192.168.1.0/24",
-  "version": 4,
-  "network": "192.168.1.0",
-  "broadcast": "192.168.1.255",
-  "netmask": "255.255.255.0",
-  "wildcardMask": "0.0.0.255",
-  "firstUsable": "192.168.1.1",
-  "lastUsable": "192.168.1.254",
-  "totalHosts": 256,
-  "usableHosts": 254,
-  "prefix": 24
-}
-```
-
-### `GET /api/stream/:ip`
-
-The same lookup as `/api/lookup/:ip`, streamed as Server-Sent Events: `step` events as each stage completes, one `result` event with the full payload, then `done`.
-
-```bash
-curl -N https://your-deployment.example/api/stream/1.1.1.1
-```
-
-```text
-event: step
-data: {"message":"target acquired: 1.1.1.1"}
-
-event: step
-data: {"message":"querying primary geolocation provider (ip-api.com)"}
-
-event: step
-data: {"message":"resolved via ip-api.com"}
-
-event: result
-data: {"ip":"1.1.1.1","country":"Australia","city":"South Brisbane", ...}
-
-event: done
-data: {"ok":true}
-```
-
-> [!TIP]
-> Building a UI on top of this API? Use `/api/stream/:ip` for single lookups so users see real progress, and `/api/batch` when you have a list — one request instead of twenty.
-
-### `GET /api/stats` and `GET /api/health`
-
-`/api/stats` returns uptime, total lookups, top countries and ISPs, recent lookups, and cache state for the running instance. `/api/health` returns uptime, cache state, and total lookups for uptime monitors, and is excluded from rate limiting.
+Plain text: `curl localhost:8787/ip`, `/country`, `/city`, `/asn`, `/org`, `/tz`, `/loc`, `/region`, `/hostname`, `/json`.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and adjust as needed. Every variable has a working default.
+Copy `.env.example` to `.env` or export the variables.
 
-| Variable | Default | Description |
-|---|---|---|
-| `PORT` | `3000` | Server port |
-| `NODE_ENV` | `development` | Runtime environment |
-| `TRUST_PROXY_HOPS` | `1` | Reverse proxy hops in front of the app; affects self-IP detection and rate limiting |
-| `PROVIDER_TIMEOUT_MS` | `8000` | Per-provider request timeout |
-| `CACHE_TTL_SECONDS` | `300` | How long a lookup result is cached |
-| `CACHE_MAX_ITEMS` | `500` | Max cached entries (LRU eviction) |
-| `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window |
-| `RATE_LIMIT_MAX` | `120` | Per-IP limit for the general API (`/api/health` excluded) |
-| `RATE_LIMIT_HEAVY_MAX` | `30` | Per-IP limit for `/api/batch` and `/api/stream` |
-| `MAX_BATCH_SIZE` | `20` | Max IPs per `/api/batch` call |
-| `ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | CORS origin allowlist, comma-separated; add the live origin at deploy time |
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` / `HOST` | `8787` / `127.0.0.1` | Listen address |
+| `TRACKER_FEEDS` | `cache` (CLI), `auto` (serve) | `off`, `cache` or `auto` download |
+| `TRACKER_TRUST_PROXY` | `none` | How to read the client IP behind a proxy |
+| `TRACKER_RATE_LIMIT` | `120` | Requests per minute per IP, `0` disables |
+| `TRACKER_CORS_ORIGIN` | `*` | Allowed origin |
+| `TRACKER_DATA_DIR` | `~/.cache/tracker` | Feeds and cache |
+| `TRACKER_PROVIDERS` | all free | Comma separated provider ids |
+| `TRACKER_ALLOW_PRIVATE_PROBES` | off | Allow port / ping / trace to private ranges |
+| `IPINFO_TOKEN`, `IPAPI_IS_KEY`, `ABUSEIPDB_KEY`, `VIRUSTOTAL_KEY` | unset | Optional keyed providers |
 
-> [!IMPORTANT]
-> Get `TRUST_PROXY_HOPS` wrong and rate limiting silently misbehaves — either every user shares one bucket, or the limiter throws validation warnings. Check your platform's actual proxy chain (inspect `x-forwarded-for` on an incoming request) rather than guessing.
+Port scans, ping and traceroute refuse private and loopback targets unless `TRACKER_ALLOW_PRIVATE_PROBES` is enabled.
 
-## Project structure
+## Deploy
 
-```text
-IpAPI/
-├── api/
-│   └── index.js              # Vercel serverless entrypoint (wraps the Express app)
-├── server/                   # Express backend (CommonJS)
-│   ├── app.js                # App: security headers, API routes, serves the UI build
-│   ├── config/env.js         # Environment configuration
-│   ├── data/countries.js     # Calling codes, currency, languages
-│   ├── lib/                  # Cache (LRU + TTL), stats counters, logger
-│   ├── middleware/           # Rate limiting, error handling
-│   ├── providers/            # ip-api.com (primary), ipwho.is (fallback)
-│   ├── routes/               # lookup, batch, cidr, stream, stats, health
-│   └── services/             # Lookup orchestration, enrichment, CIDR math, validation
-├── src/                      # React + Vite + TypeScript frontend
-│   ├── pages/                # Lookup, CIDR, Batch, API docs
-│   ├── features/             # lookup / cidr / batch / docs components
-│   ├── components/           # ui primitives and layout (header, footer)
-│   ├── hooks/                # Hash routing, recent lookups
-│   ├── lib/                  # Formatting helpers
-│   ├── services/api.ts       # Typed API client, including the SSE stream
-│   ├── styles/style.css      # Design tokens and component styles
-│   └── types/index.ts        # API response types
-├── public/                   # Logo, robots.txt, llms.txt
-├── docs/screenshots/         # README screenshots
-├── index.html                # Vite entry
-├── vite.config.ts
-├── tsconfig.json
-├── Dockerfile
-├── render.yaml
-├── vercel.json
-└── package.json
+**Render** (recommended, full feature set including feeds, port scan, ping and traceroute): push the repo, create a Blueprint from `render.yaml`. It builds the Dockerfile and serves the web UI and API from one URL.
+
+**Vercel**: import the repo. `vercel.json` builds the web UI to static files and bundles the API into `api/index.js` (`npm run build:vercel`). Serverless limits apply: threat feeds are off, and port scan, ping and traceroute are unavailable.
+
+Once deployed, the same base URL serves everything:
+
+```
+https://your-app.example/              web UI
+https://your-app.example/api/...       REST API
+https://your-app.example/ip            plain text IP
 ```
 
-## Deployment
+Set `TRACKER_CORS_ORIGIN` to your own origin if you do not want the API open to every site.
 
-### Render
-
-`render.yaml` is included for one-click deployment. It installs dependencies, builds the frontend, and starts the Express server:
+## Docker
 
 ```bash
-# Render dashboard: New → Blueprint → select this repo
+docker build -t tracker .
+docker run -p 8787:8787 -v tracker-data:/data tracker
 ```
 
-### Vercel
+Behind a reverse proxy set `TRACKER_TRUST_PROXY` so rate limiting sees real client addresses.
 
-```bash
-npm i -g vercel
-vercel
+## Project layout
+
+```
+packages/core    engine, providers, intel, tools
+apps/server      Hono API and static hosting
+apps/web         React web UI
+apps/cli         commander CLI and Ink terminal UI
+scripts          screenshot and asset generator
 ```
 
-`vercel.json` builds the frontend and routes every request through `api/index.js`, which is the same Express app used standalone — one code path for both targets.
+## Notes
 
-### Docker
-
-```bash
-docker build -t ip-intel-api .
-docker run -p 3000:3000 ip-intel-api
-```
-
-### Any Node host
-
-```bash
-npm install
-npm run build
-npm start
-```
-
-Set `ALLOWED_ORIGINS` to your live origin and `TRUST_PROXY_HOPS` to match your proxy chain before going public.
-
-## Architecture notes
-
-**Why two providers.** ip-api.com is the primary source. If it fails or times out, the request automatically retries against ipwho.is before giving up — callers never see a provider-specific outage unless both are down, in which case they get a clear `502` explaining that.
-
-**Why reverse DNS is done locally.** Provider reverse fields are not always populated, so the API also runs its own `dns.reverse()` lookup and uses whichever result is available — one less thing depending entirely on a single upstream.
-
-**Risk score is a heuristic, not a verdict.** It is a simple weighted signal (proxy flag, hosting flag, missing ISP data) meant to flag addresses worth a second look. The API response and the UI both label it as such.
-
-**Tech stack.** Node.js 18+, Express, React 19, Vite, TypeScript. HTTP client: axios. Logging: pino. No database — cache and stats are in-memory per instance.
-
-Respect ip-api.com's and ipwho.is's terms of service and rate limits. This tool is for legitimate network diagnostics, development, and IP intelligence — not for scanning or targeting systems you do not have permission to inspect.
+- Remote providers need outbound internet. Without it Tracker falls back to the offline database and says so in the result.
+- Offline accuracy is city level where the database has it, otherwise country level.
+- Test suite: `npm test`. Type checks: `npm run typecheck`.
 
 ## License
 
-Copyright (C) 2026 Raihan A. (raihan-rifat07).
-
-Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE) for the full text.
+MIT

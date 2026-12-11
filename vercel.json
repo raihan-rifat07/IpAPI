@@ -1,13 +1,18 @@
 {
-  "version": 2,
-  "buildCommand": "npm run build",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "apps/web/dist",
   "functions": {
     "api/index.js": {
-      "maxDuration": 15,
-      "includeFiles": "{server,dist,public}/**"
+      "maxDuration": 30,
+      "memory": 1024,
+      "includeFiles": "node_modules/{@ip-location-db,maxmind,mmdb-lib,tiny-lru}/**"
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index.js" }
+    { "source": "/api/:path+", "destination": "/api/index" },
+    { "source": "/:field(ip|country|country_name|city|region|asn|org|tz|loc|hostname|json)", "destination": "/api/index" },
+    { "source": "/((?!assets/|api/).*)", "destination": "/index.html" }
   ]
 }
