@@ -1,12 +1,14 @@
 {
   "name": "ip-intel-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "IP intelligence API - geolocation, ASN, reverse DNS, CIDR tools, risk scoring",
-  "main": "src/app.js",
+  "main": "server/app.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node src/app.js",
-    "dev": "node --watch src/app.js"
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/app.js",
+    "dev": "vite",
+    "dev:server": "node --watch server/app.js"
   },
   "engines": {
     "node": ">=18"
@@ -20,5 +22,15 @@
     "helmet": "^7.1.0",
     "pino": "^9.4.0",
     "pino-http": "^10.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
   }
 }

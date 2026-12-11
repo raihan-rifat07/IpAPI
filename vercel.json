@@ -1,9 +1,10 @@
 {
   "version": 2,
+  "buildCommand": "npm run build",
   "functions": {
     "api/index.js": {
       "maxDuration": 15,
-      "includeFiles": "public/**"
+      "includeFiles": "{server,dist,public}/**"
     }
   },
   "rewrites": [

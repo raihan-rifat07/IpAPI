@@ -1,6 +1,6 @@
 # IP Intel API
 
-> IP intelligence API — geolocation, ASN, reverse DNS, CIDR tools, and heuristic risk scoring for public IP addresses. Terminal-style web UI included.
+> IP intelligence API — geolocation, ASN, reverse DNS, CIDR tools, and heuristic risk scoring for public IP addresses. Web UI included.
 
 Base URL: TBD on deploy (Render service `ip-intel-api`). Local dev: http://localhost:3000
 

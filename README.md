@@ -1,209 +1,137 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0A0F0A&height=180&section=header&text=ip-intel-api&fontSize=48&fontColor=4AF626&fontAlignY=40&desc=Geolocation%20%C2%B7%20ASN%20%C2%B7%20Reverse%20DNS%20%C2%B7%20CIDR%20%C2%B7%20Risk%20scoring&descAlignY=62&descFontSize=15&descFontColor=C8FFD4" width="100%">
+<img src="public/logo.svg" alt="IP Intel logo" width="88" height="88">
 
-<br>
+# IP Intel API
 
-[![Node](https://img.shields.io/badge/Node-18%2B-4AF626?style=for-the-badge&logo=node.js&logoColor=black)](https://nodejs.org)
-[![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com)
-[![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://render.com)
-[![License](https://img.shields.io/badge/License-AGPL--3.0-4AF626?style=for-the-badge)](LICENSE)
+**Geolocation, ASN, reverse DNS, CIDR tools, and risk scoring for any public IP address — with a web UI and a no-key JSON API.**
 
-<br>
+[![CI](https://img.shields.io/github/actions/workflow/status/raihan-rifat07/IpAPI/ci.yml?branch=main&style=for-the-badge&label=CI&color=171717)](https://github.com/raihan-rifat07/IpAPI/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-171717?style=for-the-badge)](LICENSE)
+[![Node](https://img.shields.io/badge/Node-18%2B-171717?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Stars](https://img.shields.io/github/stars/raihan-rifat07/IpAPI?style=for-the-badge&color=171717)](https://github.com/raihan-rifat07/IpAPI/stargazers)
+[![Forks](https://img.shields.io/github/forks/raihan-rifat07/IpAPI?style=for-the-badge&color=171717)](https://github.com/raihan-rifat07/IpAPI/network/members)
+[![Issues](https://img.shields.io/github/issues/raihan-rifat07/IpAPI?style=for-the-badge&color=171717)](https://github.com/raihan-rifat07/IpAPI/issues)
 
-**A self-hosted IP intelligence API with a black-and-green terminal UI.**
-Geolocation, ASN, reverse DNS, local time, currency, CIDR tools, and a proxy/hosting risk heuristic — with automatic provider fallback.
-
-<br>
-
-[Features](#features) · [Quick Start](#quick-start) · [Terminal UI](#terminal-ui) · [API Reference](#api-reference) · [Architecture](#architecture) · [Deployment](#deployment)
+[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [API reference](#api-reference) · [Configuration](#configuration) · [Deployment](#deployment) · [License](#license)
 
 </div>
 
 ---
 
+> [!NOTE]
+> No API key is required. Every endpoint is a plain `GET` that returns JSON — the only exception is `/api/stream/:ip`, which streams Server-Sent Events.
+
+> [!WARNING]
+> Lookups depend on upstream geolocation providers (ip-api.com, with ipwho.is as automatic fallback). If both are unreachable, lookups return `502`. Rate limits apply per IP: 120 requests/minute generally, 30/minute on `/api/batch` and `/api/stream`.
+
+## Table of contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [API reference](#api-reference)
+- [Configuration](#configuration)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Architecture notes](#architecture-notes)
+- [License](#license)
+
 ## Features
 
-<table>
-<tr>
-<td width="50%">
-
 **Lookup**
-- Geolocation: country, region, city, zip, coordinates
-- ISP, organization, and ASN
-- IPv4 **and** IPv6 support throughout
-- Automatic fallback: ip-api.com \u2192 ipwho.is if the primary fails
-- In-memory caching to avoid re-hitting upstream on repeat lookups
 
-</td>
-<td width="50%">
+- Geolocation: country, region, city, postal code, coordinates, timezone
+- ISP, organization, and ASN, for IPv4 and IPv6
+- Automatic provider fallback: ip-api.com → ipwho.is
+- In-memory LRU cache (300s TTL by default) so repeat lookups skip upstream
+- Live streamed lookup steps over SSE — the actual stages, not fake delays
 
 **Enrichment (computed, not just passed through)**
-- Reverse DNS (PTR) via direct DNS query
-- Current local time at the resolved location
-- Currency, calling code, languages, flag \u2014 from a built-in country table
-- Great-circle distance from a reference point
-- Heuristic proxy/VPN/hosting risk score
 
-</td>
-</tr>
-<tr>
-<td>
+- Reverse DNS (PTR) via a direct DNS query
+- Current local time at the resolved location
+- Currency, calling code, and languages from a built-in country table
+- Great-circle distance from an optional reference point (`refLat` / `refLon`)
+- Heuristic proxy / VPN / hosting risk score with reasons
 
 **Tools**
-- Batch lookup, up to 20 IPs per request
-- IPv4 CIDR calculator: network, broadcast, netmask, usable range
-- Basic IPv6 subnet sizing
-- Live usage stats: total lookups, top countries, top ISPs
 
-</td>
-<td>
+- Batch lookup, up to 20 IPs per request, per-row error reporting
+- IPv4 CIDR calculator: network, broadcast, netmask, wildcard mask, usable range, host counts
+- IPv6 subnet sizing: prefix and total address count
+- Live usage stats: total lookups, top countries, top ISPs, cache state
 
 **Interface**
-- Black-and-green terminal UI, no build step
-- Real command line: `lookup`, `whoami`, `cidr`, `batch`, `stats`, `history`
-- Live streamed lookup steps over SSE \u2014 not fake delays, the actual steps as they happen
-- Command history with arrow-key recall
 
-</td>
-</tr>
-</table>
+- React + Vite + TypeScript web UI: lookup, CIDR calculator, batch, and API docs
+- Recent lookups kept in the browser, copy-JSON on every result
+- Hardened Express backend: helmet CSP, CORS allowlist, per-IP rate limiting
 
----
+## Screenshots
 
-## Project Structure
+### IP lookup
 
-```
+![IP lookup result for 8.8.8.8](docs/screenshots/home.png)
 
-ip-intel-api/
-├── api/
-│   └── index.js              # Vercel serverless entrypoint (wraps the same Express app)
-├── src/
-│   ├── app.js                 # Express app - works standalone or imported
-│   ├── config/env.js
-│   ├── lib/
-│   │   ├── logger.js
-│   │   ├── cache.js           # In-memory LRU + TTL
-│   │   └── stats.js           # Usage counters, powers the stats panel
-│   ├── middleware/
-│   │   ├── rateLimiter.js
-│   │   └── errorHandler.js
-│   ├── providers/
-│   │   ├── ipapi.js           # ip-api.com client
-│   │   └── ipwhois.js         # ipwho.is fallback client
-│   ├── services/
-│   │   ├── lookupService.js   # Orchestrates provider + fallback + cache + enrichment
-│   │   ├── enrichment.js      # Reverse DNS, local time, distance, risk score
-│   │   ├── cidr.js            # IPv4/IPv6 subnet calculator
-│   │   └── validate.js        # IPv4 + IPv6 classification
-│   ├── data/
-│   │   └── countries.js       # Calling codes, currency, languages; flags computed algorithmically
-│   └── routes/
-│       ├── index.js
-│       ├── lookup.js          # GET /lookup/:ip, /lookup/self
-│       ├── batch.js
-│       ├── cidr.js
-│       ├── stats.js
-│       ├── stream.js          # SSE live lookup feed
-│       └── health.js
-├── public/
-│   ├── index.html              # Terminal UI
-│   ├── css/style.css
-│   └── js/app.js
-├── vercel.json
-├── render.yaml
-├── .env.example
-└── package.json
+### CIDR calculator
 
-```
+![CIDR calculator result for 192.168.1.0/24](docs/screenshots/cidr.png)
 
----
-
-## Quick Start
+## Quick start
 
 ```bash
-git clone https://github.com/your-username/ip-intel-api
-cd ip-intel-api
+git clone https://github.com/raihan-rifat07/IpAPI.git
+cd IpAPI
 npm install
 cp .env.example .env
+npm run build
 npm start
 ```
 
-Open http://localhost:3000 for the terminal.
-
-No native binaries, no headless browser \u2014 this one runs anywhere Node runs, including Vercel's serverless functions.
-
----
-
-Terminal UI
-
-Type commands directly at the prompt, or paste a bare IP to look it up immediately.
-
-Command Description
-lookup <ip> Full geolocation + ASN + risk lookup, streamed live
-<bare ip> Shorthand \u2014 typing an IP alone runs lookup on it
-whoami Look up your own public IP
-cidr <cidr> Subnet calculator, e.g. cidr 10.0.0.0/24
-batch <ip1,ip2,...> Batch lookup, up to 20 at once
-stats Usage statistics for this instance
-history Show command history
-clear Clear the terminal
-help List commands
-
-Arrow keys (\u2191/\u2193) recall previous commands, matching a real shell.
-
----
-
-API Reference
-
-All responses are JSON except /api/stream/:ip, which is Server-Sent Events.
-
-GET /api/lookup/:ip
+Open <http://localhost:3000> for the web UI, or call the API directly:
 
 ```bash
-curl https://your-deployment/api/lookup/8.8.8.8
+curl http://localhost:3000/api/lookup/8.8.8.8
 ```
 
-Returns geolocation, ISP/ASN, reverse DNS, local time, country metadata, and a risk score. Rejects private/reserved addresses and invalid input with a 400.
+For frontend development with hot reload, run the API and Vite side by side:
 
-Optional query params: refLat, refLon \u2014 compute distance from a reference point.
+```bash
+npm run dev:server   # Express API on :3000
+npm run dev          # Vite UI on :5173, proxying /api to Express
+```
 
-GET /api/lookup/self
+## API reference
 
-Resolves the caller's own public IP (from the request's connection) and runs the same enrichment.
-
-GET /api/batch?ips=8.8.8.8,1.1.1.1
-
-Resolves multiple IPs in parallel. Max 20 per request (MAX_BATCH_SIZE).
-
-GET /api/cidr?input=192.168.1.0/24
-
-IPv4: network, broadcast, netmask, wildcard mask, first/last usable, total/usable host counts.
-IPv6: network prefix and total address count (no broadcast concept in IPv6).
-
-GET /api/stream/:ip
-
-SSE stream of the actual lookup process: step events as each stage completes, then a result event with the full payload, then done.
-
-GET /api/stats
+All responses are JSON except `/api/stream/:ip` (Server-Sent Events). Errors share one shape:
 
 ```json
-{
-  "uptimeSeconds": 3612,
-  "totalLookups": 148,
-  "topCountries": [{ "name": "United States", "count": 42 }],
-  "topIsps": [{ "name": "Google LLC", "count": 19 }],
-  "cache": { "items": 37, "maxItems": 500 }
-}
+{ "status": false, "error": "\"notanip\" is not a valid IP address" }
 ```
 
-GET /api/health
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/lookup/:ip` | Full lookup for one public IP |
+| `GET` | `/api/lookup/self` | Lookup for the caller's own public IP |
+| `GET` | `/api/batch?ips=8.8.8.8,1.1.1.1` | Batch lookup, max 20 IPs |
+| `GET` | `/api/cidr?input=192.168.1.0/24` | CIDR / subnet calculator |
+| `GET` | `/api/stream/:ip` | Lookup streamed as SSE step + result events |
+| `GET` | `/api/stats` | Usage counters for this instance |
+| `GET` | `/api/health` | Uptime, cache state, total lookups |
+| `GET` | `/api/` | Endpoint index |
 
-Uptime, cache stats, total lookups \u2014 for uptime monitors.
+### `GET /api/lookup/:ip`
 
----
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `ip` | path | Yes | Public IP address, e.g. `8.8.8.8` |
+| `refLat` | query | No | Reference latitude; with `refLon`, adds `distanceFromReferenceKm` |
+| `refLon` | query | No | Reference longitude; with `refLat`, adds `distanceFromReferenceKm` |
 
-Response Shape
+```bash
+curl https://your-deployment.example/api/lookup/8.8.8.8
+```
 
 ```json
 {
@@ -213,260 +141,222 @@ Response Shape
   "countryCode": "US",
   "region": "Virginia",
   "city": "Ashburn",
-  "lat": 39.0437,
-  "lon": -77.4875,
+  "zip": "20149",
+  "lat": 39.03,
+  "lon": -77.5,
   "timezone": "America/New_York",
-  "localTime": "Saturday, September 26, 2026 at 3:14:02 PM EDT",
+  "localTime": "Friday, December 11, 2026 at 7:15:44 AM EST",
   "isp": "Google LLC",
-  "asn": "AS15169",
+  "org": "Google Public DNS",
+  "asn": "AS15169 Google LLC",
   "asnName": "GOOGLE",
   "mobile": false,
-  "proxy": false,
+  "proxy": true,
   "hosting": true,
   "reverseHost": "dns.google",
-  "countryMeta": { "name": "United States", "callingCode": "+1", "currency": "USD", "languages": ["English"], "flag": "\ud83c\uddfa\ud83c\uddf8" },
-  "risk": { "score": 30, "level": "moderate", "reasons": ["datacenter or hosting IP"], "note": "heuristic based on available signals, not a definitive verdict" },
+  "countryMeta": {
+    "name": "United States",
+    "callingCode": "+1",
+    "currency": "USD",
+    "languages": ["English"]
+  },
+  "distanceFromReferenceKm": null,
+  "risk": {
+    "score": 70,
+    "level": "high",
+    "reasons": ["proxy or VPN detected", "datacenter or hosting IP"],
+    "note": "heuristic based on available signals, not a definitive verdict"
+  },
   "provider": "ip-api.com",
   "cached": false,
   "classification": { "valid": true, "version": 4, "type": "public", "isPrivate": false }
 }
 ```
 
----
+> [!IMPORTANT]
+> Invalid input returns `400`. Private, loopback, and other non-routable addresses also return `400`, with a `classification` object explaining the address type. The risk score is a heuristic based on available signals — not a definitive fraud verdict.
 
-Architecture
+### `GET /api/lookup/self`
 
-System Overview
+Resolves the caller's own public IP from the request connection and runs the same enrichment. If the request arrives through a private or internal hop, the response carries the observed address, its classification, and an explanatory `message` instead of geolocation data.
 
-```mermaid
-flowchart TB
-    classDef client fill:#0A0F0A,stroke:#4AF626,stroke-width:2px,color:#C8FFD4
-    classDef server fill:#0F1A0F,stroke:#4AF626,stroke-width:2px,color:#C8FFD4
-    classDef service fill:#0A1A0A,stroke:#4AF626,stroke-width:1px,color:#C8FFD4
-    classDef provider fill:#1A0F0A,stroke:#FF8C42,stroke-width:2px,color:#FFD4B8
-    classDef external fill:#1A1A0A,stroke:#FFD700,stroke-width:2px,color:#FFF8C8
-    classDef cache fill:#0A0F1A,stroke:#4A9EFF,stroke-width:2px,color:#C8E4FF
+### `GET /api/batch`
 
-    C1["Client<br/>Terminal UI<br/>SSE / REST"]:::client
-    C2["External<br/>HTTP Client<br/>curl / SDK"]:::client
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `ips` | query | Yes | Comma-separated IP addresses, max 20 (`MAX_BATCH_SIZE`) |
 
-    API["Express Application<br/>Router · Middleware · Rate Limit"]:::server
-
-    subgraph LAYER["Service Layer"]
-        direction LR
-        LS["lookupService<br/>orchestration"]:::service
-        EN["enrichment<br/>reverse DNS · time · risk"]:::service
-        CI["cidr<br/>subnet calculator"]:::service
-        VA["validate<br/>IPv4 / IPv6"]:::service
-    end
-
-    CACHE[("LRU Cache<br/>TTL 300s<br/>max 500")]:::cache
-    STATS[("Stats<br/>counters")]:::cache
-
-    P1["ip-api.com<br/>primary provider"]:::provider
-    P2["ipwho.is<br/>fallback provider"]:::provider
-
-    DNS["DNS Resolver<br/>PTR lookup"]:::external
-    CT["Countries Table<br/>built-in metadata"]:::external
-
-    C1 -->|"REST / SSE"| API
-    C2 -->|"REST"| API
-    API --> LAYER
-    LS --> CACHE
-    LS --> STATS
-    LS -->|"primary"| P1
-    LS -.->|"fallback"| P2
-    LS --> EN
-    EN --> DNS
-    EN --> CT
-    API --> CI
-    API --> VA
-    CI --> CACHE
-    VA --> CACHE
+```bash
+curl "https://your-deployment.example/api/batch?ips=8.8.8.8,1.1.1.1"
 ```
 
----
+Each entry in `results` is either a full lookup payload with `"status": true`, or `{ "ip": "...", "status": false, "error": "..." }` for invalid or private addresses.
 
-Request Lifecycle
+### `GET /api/cidr`
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant U as User / Client
-    participant API as Express API
-    participant V as validate
-    participant C as Cache
-    participant S as lookupService
-    participant P1 as ip-api.com
-    participant P2 as ipwho.is
-    participant E as enrichment
-    participant D as DNS Resolver
+| Parameter | In | Required | Description |
+|---|---|---|---|
+| `input` | query | Yes | CIDR notation, e.g. `192.168.1.0/24` or `2001:db8::/32` |
 
-    U->>API: GET /api/lookup/8.8.8.8
-    API->>V: classify address
-    V-->>API: valid version 4 type public
-
-    API->>C: check cache key 8.8.8.8
-    alt cache hit
-        C-->>API: cached payload
-    else cache miss
-        API->>S: resolve 8.8.8.8
-        S->>P1: GET /json/8.8.8.8
-        alt primary success
-            P1-->>S: geo + ASN data
-        else primary failure / timeout
-            S->>P2: GET /8.8.8.8
-            P2-->>S: geo + ASN data
-        end
-        S->>E: enrich payload
-        E->>D: dns.reverse 8.8.8.8
-        D-->>E: PTR record
-        E-->>S: enriched payload
-        S->>C: store result TTL 300s
-        S-->>API: full response
-    end
-
-    API-->>U: 200 JSON payload
+```bash
+curl "https://your-deployment.example/api/cidr?input=192.168.1.0/24"
 ```
 
----
-
-Provider Fallback Strategy
-
-```mermaid
-flowchart LR
-    classDef start fill:#0A0F0A,stroke:#4AF626,stroke-width:2px,color:#C8FFD4
-    classDef ok fill:#0A1A0A,stroke:#4AF626,stroke-width:2px,color:#C8FFD4
-    classDef fail fill:#1A0A0A,stroke:#FF4444,stroke-width:2px,color:#FFC8C8
-    classDef wait fill:#1A1A0A,stroke:#FFD700,stroke-width:2px,color:#FFF8C8
-
-    START(["Incoming<br/>lookup"]):::start
-    P1["Try ip-api.com<br/>timeout 8s"]:::wait
-    OK1["Return payload<br/>provider: ip-api.com"]:::ok
-    P2["Try ipwho.is<br/>timeout 8s"]:::wait
-    OK2["Return payload<br/>provider: ipwho.is"]:::ok
-    ERR["502 Bad Gateway<br/>both providers down"]:::fail
-
-    START --> P1
-    P1 -->|"2xx"| OK1
-    P1 -->|"4xx / 5xx / timeout"| P2
-    P2 -->|"2xx"| OK2
-    P2 -->|"4xx / 5xx / timeout"| ERR
+```json
+{
+  "status": true,
+  "input": "192.168.1.0/24",
+  "version": 4,
+  "network": "192.168.1.0",
+  "broadcast": "192.168.1.255",
+  "netmask": "255.255.255.0",
+  "wildcardMask": "0.0.0.255",
+  "firstUsable": "192.168.1.1",
+  "lastUsable": "192.168.1.254",
+  "totalHosts": 256,
+  "usableHosts": 254,
+  "prefix": 24
+}
 ```
 
----
+### `GET /api/stream/:ip`
 
-Data Flow Layers
+The same lookup as `/api/lookup/:ip`, streamed as Server-Sent Events: `step` events as each stage completes, one `result` event with the full payload, then `done`.
 
-```
-┌───────────────────────────────────────────────────────────────────────┐
-│  LAYER 4 · PRESENTATION                                               │
-│  ─────────────────────────────────────────────────────────────────    │
-│  ▸ Terminal UI (public/index.html)                                    │
-│  ▸ Command parser · SSE consumer · arrow-key history                  │
-├───────────────────────────────────────────────────────────────────────┤
-│  LAYER 3 · API                                                        │
-│  ─────────────────────────────────────────────────────────────────    │
-│  ▸ Express Router · CORS · Rate Limiter · Error Handler               │
-│  ▸ REST endpoints · SSE endpoint                                      │
-├───────────────────────────────────────────────────────────────────────┤
-│  LAYER 2 · SERVICE                                                    │
-│  ─────────────────────────────────────────────────────────────────    │
-│  ▸ lookupService — orchestration, cache coordination                  │
-│  ▸ enrichment — reverse DNS, local time, risk scoring                 │
-│  ▸ cidr — subnet math                                                 │
-│  ▸ validate — IPv4 / IPv6 classification                              │
-├───────────────────────────────────────────────────────────────────────┤
-│  LAYER 1 · PROVIDER                                                   │
-│  ─────────────────────────────────────────────────────────────────    │
-│  ▸ ip-api.com (primary)                                               │
-│  ▸ ipwho.is (fallback)                                                │
-├───────────────────────────────────────────────────────────────────────┤
-│  LAYER 0 · INFRASTRUCTURE                                             │
-│  ─────────────────────────────────────────────────────────────────    │
-│  ▸ LRU cache · stats counters · pino logger · DNS resolver            │
-└───────────────────────────────────────────────────────────────────────┘
+```bash
+curl -N https://your-deployment.example/api/stream/1.1.1.1
 ```
 
----
+```text
+event: step
+data: {"message":"target acquired: 1.1.1.1"}
 
-Deployment
+event: step
+data: {"message":"querying primary geolocation provider (ip-api.com)"}
 
-Vercel
+event: step
+data: {"message":"resolved via ip-api.com"}
 
-No Dockerfile, no native dependencies \u2014 this deploys as a standard serverless function.
+event: result
+data: {"ip":"1.1.1.1","country":"Australia","city":"South Brisbane", ...}
+
+event: done
+data: {"ok":true}
+```
+
+> [!TIP]
+> Building a UI on top of this API? Use `/api/stream/:ip` for single lookups so users see real progress, and `/api/batch` when you have a list — one request instead of twenty.
+
+### `GET /api/stats` and `GET /api/health`
+
+`/api/stats` returns uptime, total lookups, top countries and ISPs, recent lookups, and cache state for the running instance. `/api/health` returns uptime, cache state, and total lookups for uptime monitors, and is excluded from rate limiting.
+
+## Configuration
+
+Copy `.env.example` to `.env` and adjust as needed. Every variable has a working default.
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Server port |
+| `NODE_ENV` | `development` | Runtime environment |
+| `TRUST_PROXY_HOPS` | `1` | Reverse proxy hops in front of the app; affects self-IP detection and rate limiting |
+| `PROVIDER_TIMEOUT_MS` | `8000` | Per-provider request timeout |
+| `CACHE_TTL_SECONDS` | `300` | How long a lookup result is cached |
+| `CACHE_MAX_ITEMS` | `500` | Max cached entries (LRU eviction) |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window |
+| `RATE_LIMIT_MAX` | `120` | Per-IP limit for the general API (`/api/health` excluded) |
+| `RATE_LIMIT_HEAVY_MAX` | `30` | Per-IP limit for `/api/batch` and `/api/stream` |
+| `MAX_BATCH_SIZE` | `20` | Max IPs per `/api/batch` call |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | CORS origin allowlist, comma-separated; add the live origin at deploy time |
+
+> [!IMPORTANT]
+> Get `TRUST_PROXY_HOPS` wrong and rate limiting silently misbehaves — either every user shares one bucket, or the limiter throws validation warnings. Check your platform's actual proxy chain (inspect `x-forwarded-for` on an incoming request) rather than guessing.
+
+## Project structure
+
+```text
+IpAPI/
+├── api/
+│   └── index.js              # Vercel serverless entrypoint (wraps the Express app)
+├── server/                   # Express backend (CommonJS)
+│   ├── app.js                # App: security headers, API routes, serves the UI build
+│   ├── config/env.js         # Environment configuration
+│   ├── data/countries.js     # Calling codes, currency, languages
+│   ├── lib/                  # Cache (LRU + TTL), stats counters, logger
+│   ├── middleware/           # Rate limiting, error handling
+│   ├── providers/            # ip-api.com (primary), ipwho.is (fallback)
+│   ├── routes/               # lookup, batch, cidr, stream, stats, health
+│   └── services/             # Lookup orchestration, enrichment, CIDR math, validation
+├── src/                      # React + Vite + TypeScript frontend
+│   ├── pages/                # Lookup, CIDR, Batch, API docs
+│   ├── features/             # lookup / cidr / batch / docs components
+│   ├── components/           # ui primitives and layout (header, footer)
+│   ├── hooks/                # Hash routing, recent lookups
+│   ├── lib/                  # Formatting helpers
+│   ├── services/api.ts       # Typed API client, including the SSE stream
+│   ├── styles/style.css      # Design tokens and component styles
+│   └── types/index.ts        # API response types
+├── public/                   # Logo, robots.txt, llms.txt
+├── docs/screenshots/         # README screenshots
+├── index.html                # Vite entry
+├── vite.config.ts
+├── tsconfig.json
+├── Dockerfile
+├── render.yaml
+├── vercel.json
+└── package.json
+```
+
+## Deployment
+
+### Render
+
+`render.yaml` is included for one-click deployment. It installs dependencies, builds the frontend, and starts the Express server:
+
+```bash
+# Render dashboard: New → Blueprint → select this repo
+```
+
+### Vercel
 
 ```bash
 npm i -g vercel
 vercel
 ```
 
-vercel.json routes every request through api/index.js, which is the same Express app used standalone \u2014 one code path for both deployment targets, not two to maintain.
+`vercel.json` builds the frontend and routes every request through `api/index.js`, which is the same Express app used standalone — one code path for both targets.
 
-Render / any Node host
+### Docker
+
+```bash
+docker build -t ip-intel-api .
+docker run -p 3000:3000 ip-intel-api
+```
+
+### Any Node host
 
 ```bash
 npm install
+npm run build
 npm start
 ```
 
-render.yaml is included for one-click Render deployment (env: node, no Docker needed).
+Set `ALLOWED_ORIGINS` to your live origin and `TRUST_PROXY_HOPS` to match your proxy chain before going public.
 
----
+## Architecture notes
 
-Configuration
+**Why two providers.** ip-api.com is the primary source. If it fails or times out, the request automatically retries against ipwho.is before giving up — callers never see a provider-specific outage unless both are down, in which case they get a clear `502` explaining that.
 
-Variable Default Description
-PORT 3000 Server port
-TRUST_PROXY_HOPS 1 Number of reverse proxy hops in front of the app \u2014 affects whoami's IP detection. If you sit behind Cloudflare and your host's own proxy (two hops), set this to 2.
-PROVIDER_TIMEOUT_MS 8000 Per-provider request timeout
-CACHE_TTL_SECONDS 300 How long a lookup result is cached
-CACHE_MAX_ITEMS 500 Max cached entries (LRU eviction)
-RATE_LIMIT_WINDOW_MS / RATE_LIMIT_MAX 60000 / 120 Per-IP rate limit, general API (/api/health excluded)
-RATE_LIMIT_HEAVY_MAX 30 Per-IP rate limit, heavy endpoints (/api/batch, /api/stream)
-MAX_BATCH_SIZE 20 Max IPs per /api/batch call
-ALLOWED_ORIGINS http://localhost:3000,http://127.0.0.1:3000 CORS origin allowlist (comma-separated; add the live origin at deploy)
+**Why reverse DNS is done locally.** Provider reverse fields are not always populated, so the API also runs its own `dns.reverse()` lookup and uses whichever result is available — one less thing depending entirely on a single upstream.
 
-On TRUST_PROXY_HOPS: get this wrong and rate limiting silently misbehaves \u2014 either every user shares one bucket (too permissive) or the limiter throws validation warnings (too strict). Check your platform's actual proxy chain (inspect x-forwarded-for on an incoming request) rather than guessing.
+**Risk score is a heuristic, not a verdict.** It is a simple weighted signal (proxy flag, hosting flag, missing ISP data) meant to flag addresses worth a second look. The API response and the UI both label it as such.
 
----
+**Tech stack.** Node.js 18+, Express, React 19, Vite, TypeScript. HTTP client: axios. Logging: pino. No database — cache and stats are in-memory per instance.
 
-Architecture Notes
-
-Why two providers. ip-api.com is the primary source. If it fails or times out, the request automatically retries against ipwho.is before giving up \u2014 the caller never sees a provider-specific outage unless both are down, in which case they get a clear 502 explaining that, not a misleading passthrough of whatever status code the failing provider happened to return.
-
-Why reverse DNS is done locally, not via a provider field. ip-api.com can return a reverse field, but it's not always populated. This API always additionally runs its own dns.reverse() lookup and uses whichever result is available \u2014 one less thing depending entirely on a single upstream.
-
-Risk score is a heuristic, not a verdict. It's a simple weighted signal (proxy flag, hosting flag, missing ISP data) meant to flag IPs worth a second look, not a ground-truth fraud determination. The API response and UI both label it as such.
-
----
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Runtime | Node.js 18+, Express |
-| HTTP client | axios |
-| Providers | ip-api.com (primary), ipwho.is (fallback) |
-| Logging | Pino |
-| Frontend | Vanilla JS terminal emulator, no build step, no framework |
-| Deployment | Vercel (serverless) or any Node host |
-
----
-
-Legal
-
-Respect ip-api.com's and ipwho.is's terms of service and rate limits. This tool is for legitimate network diagnostics, development, and IP intelligence \u2014 not for scanning or targeting systems you don't have permission to inspect.
-
----
-
-<div align="center">
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0A0F0A&height=100&section=footer" width="100%">
-
-Built with Node.js and Express
-
-</div>
+Respect ip-api.com's and ipwho.is's terms of service and rate limits. This tool is for legitimate network diagnostics, development, and IP intelligence — not for scanning or targeting systems you do not have permission to inspect.
 
 ## License
+
 Copyright (C) 2026 Raihan A. (raihan-rifat07).
-Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
+
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE) for the full text.
